@@ -2,6 +2,7 @@ from email.mime import text
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy.sql import func
 
 from app.core.database import get_db
 from app.models.rubro_requisito import RubroRequisito
@@ -19,6 +20,7 @@ def listar_rubros(db: Session = Depends(get_db)):
         .order_by(RubroRequisito.descripcion_rubro)
         .all()
     )
+  
     return [r[0] for r in rubros]
 
 
@@ -26,11 +28,10 @@ def listar_rubros(db: Session = Depends(get_db)):
 @router.get("/rubros/{rubro}/requisitos", response_model=ChecklistResponse)
 def get_requisitos(rubro: str, db: Session = Depends(get_db)):
     """Devuelve el checklist para abrir un local del rubro dado."""
-    rubros_a_buscar = ["General", rubro.capitalize()]
-    
+    rubro_normalizado = rubro.strip().upper()
     requisitos = (
         db.query(RubroRequisito)
-        .filter(RubroRequisito.descripcion_rubro.in_(rubros_a_buscar))
+        .filter(func.upper(func.trim(RubroRequisito.descripcion_rubro)) == rubro_normalizado)
         .order_by(RubroRequisito.descripcion_rubro)
         .all()
     )
@@ -38,4 +39,4 @@ def get_requisitos(rubro: str, db: Session = Depends(get_db)):
     if not requisitos:
         raise HTTPException(status_code=404, detail=f"No hay requisitos para '{rubro}'")
     
-    return ChecklistResponse(rubro=rubro, total=len(requisitos), requisitos=requisitos)
+    return ChecklistResponse(rubro=rubro_normalizado, total=len(requisitos), requisitos=requisitos)
