@@ -1,4 +1,15 @@
 from pydantic import BaseModel, Field
+from typing import Optional
+
+class RequisitoListItem(BaseModel):
+    etapa: Optional[str]
+    orden: Optional[int] = None
+    tramite: str
+    obligatorio: Optional[str]
+    aplica_cuando: Optional[str]
+    documentacion_requerida: str
+    organismo: Optional[str]
+    link_oficial: Optional[str]
 
 class RequisitoResponse(BaseModel):
     id: str = Field(validation_alias="requisito_id")
@@ -18,4 +29,4 @@ class RequisitoResponse(BaseModel):
 class ChecklistResponse(BaseModel):
     rubro: str
     total: int
-    requisitos: list[RequisitoResponse]
+    requisitos: list[RequisitoListItem]

@@ -1,12 +1,14 @@
+import unicodedata
 from email.mime import text
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from sqlalchemy.sql import func
+from sqlalchemy import text, case
 
 from app.core.database import get_db
 from app.models.rubro_requisito import RubroRequisito
-from app.schemas.rubro import ChecklistResponse
+from app.schemas.rubro import ChecklistResponse, RequisitoListItem
+from app.models.dim_requisito import DimRequisito
 
 router = APIRouter()
 
@@ -25,18 +27,83 @@ def listar_rubros(db: Session = Depends(get_db)):
 
 
 
-@router.get("/rubros/{rubro}/requisitos", response_model=ChecklistResponse)
+def normalizar(texto: str) -> str:
+    sin_tildes = "".join(
+        c for c in unicodedata.normalize("NFD", texto)
+        if unicodedata.category(c) != "Mn"
+    )
+    return " ".join(sin_tildes.strip().split()).upper()
+
+
+#@router.get("/rubros/{rubro}/requisitos", response_model=ChecklistResponse)
+@router.get("/rubros/{rubro:path}/requisitos", response_model=ChecklistResponse)
 def get_requisitos(rubro: str, db: Session = Depends(get_db)):
     """Devuelve el checklist para abrir un local del rubro dado."""
-    rubro_normalizado = rubro.strip().upper()
+    rubro_normalizado = normalizar(rubro)
+
+    codigo_rubro = db.execute(
+        text("""
+            SELECT codigo_rubro
+            FROM habilitaciones
+            WHERE UPPER(TRIM(unaccent(descripcion_rubro))) = :rubro_normalizado
+              AND codigo_rubro IS NOT NULL
+            LIMIT 1
+        """),
+        {"rubro_normalizado": rubro_normalizado},
+    ).scalar()
+
+    if codigo_rubro is None:
+        raise HTTPException(status_code=404, detail=f"No se encontró el rubro '{rubro}'")
+
+    orden_etapas = case(
+        (RubroRequisito.etapa == "previa", 1),
+        (RubroRequisito.etapa == "operativa", 2),
+        (RubroRequisito.etapa == "tributaria", 3),
+        (RubroRequisito.etapa == "rubro", 4),
+        (RubroRequisito.etapa == "habilitacion", 5),
+        else_=6,
+    )
+
     requisitos = (
-        db.query(RubroRequisito)
-        .filter(func.upper(func.trim(RubroRequisito.descripcion_rubro)) == rubro_normalizado)
-        .order_by(RubroRequisito.descripcion_rubro)
+        db.query(
+            RubroRequisito.etapa,
+            orden_etapas.label("orden_etapa"),
+            RubroRequisito.titulo.label("tramite"),
+            RubroRequisito.obligatoriedad.label("obligatorio"),
+            RubroRequisito.nota_condicion.label("aplica_cuando"),
+            DimRequisito.documentacion_necesaria.label("documentacion_requerida"),
+            RubroRequisito.organismo_emisor.label("organismo"),
+            RubroRequisito.url_oficial.label("link_oficial"),
+        )
+        .join(
+            DimRequisito,
+            DimRequisito.requisito_id == RubroRequisito.requisito_id,
+        )
+        .filter(RubroRequisito.codigo_rubro == codigo_rubro)
+        .distinct()
+        .order_by(orden_etapas, RubroRequisito.titulo)
         .all()
     )
-    
+
     if not requisitos:
         raise HTTPException(status_code=404, detail=f"No hay requisitos para '{rubro}'")
-    
-    return ChecklistResponse(rubro=rubro_normalizado, total=len(requisitos), requisitos=requisitos)
+
+    items = [
+        RequisitoListItem(
+            etapa=r.etapa,
+            orden=idx,
+            tramite=r.tramite,
+            obligatorio=r.obligatorio,
+            aplica_cuando=r.aplica_cuando,
+            documentacion_requerida=r.documentacion_requerida,
+            organismo=r.organismo,
+            link_oficial=r.link_oficial,
+        )
+        for idx, r in enumerate(requisitos, start=1)
+    ]
+
+    return ChecklistResponse(
+        rubro=rubro_normalizado,
+        total=len(items),
+        requisitos=items,
+    )
