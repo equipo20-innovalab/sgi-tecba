@@ -1,17 +1,17 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 class RequisitoResponse(BaseModel):
-    id: int
-    rubro: str
-    tramite: str
-    etapa: str | None
-    orden: int | None
-    obligatorio: str | None
-    aplica_cuando: str | None
-    documentacion_requerida: str
-    organismo: str | None
-    link_oficial: str | None
-    
+    id: str = Field(validation_alias="requisito_id")
+    rubro: str = Field(validation_alias="descripcion_rubro")
+    tramite: str = Field(validation_alias="titulo")
+    etapa: str | None = Field(validation_alias="etapa")
+    orden: int | None = None
+    obligatorio: str | None = Field(default=None, validation_alias="obligatoriedad")
+    aplica_cuando: str | None = Field(default=None, validation_alias="nota_condicion")
+    documentacion_requerida: str | None = None
+    organismo: str | None = Field(default=None, validation_alias="organismo_emisor")
+    link_oficial: str | None = Field(default=None, validation_alias="url_oficial")
+
     class Config:
         from_attributes = True
 

@@ -1,5 +1,8 @@
+from email.mime import text
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+
 from app.core.database import get_db
 from app.models.rubro_requisito import RubroRequisito
 from app.schemas.rubro import ChecklistResponse
@@ -9,8 +12,16 @@ router = APIRouter()
 @router.get("/rubros", response_model=list[str])
 def listar_rubros(db: Session = Depends(get_db)):
     """Lista todos los rubros disponibles."""
-    rubros = db.query(RubroRequisito.rubro).distinct().order_by(RubroRequisito.rubro).all()
+    rubros = (
+        db.query(RubroRequisito.descripcion_rubro)
+        .filter(RubroRequisito.descripcion_rubro.isnot(None))
+        .distinct()
+        .order_by(RubroRequisito.descripcion_rubro)
+        .all()
+    )
     return [r[0] for r in rubros]
+
+
 
 @router.get("/rubros/{rubro}/requisitos", response_model=ChecklistResponse)
 def get_requisitos(rubro: str, db: Session = Depends(get_db)):
@@ -19,8 +30,8 @@ def get_requisitos(rubro: str, db: Session = Depends(get_db)):
     
     requisitos = (
         db.query(RubroRequisito)
-        .filter(RubroRequisito.rubro.in_(rubros_a_buscar))
-        .order_by(RubroRequisito.etapa, RubroRequisito.orden)
+        .filter(RubroRequisito.descripcion_rubro.in_(rubros_a_buscar))
+        .order_by(RubroRequisito.descripcion_rubro)
         .all()
     )
     

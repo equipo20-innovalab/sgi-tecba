@@ -11,13 +11,15 @@ import re
 import unicodedata
 
 import httpx
-from sqlalchemy import func, text
+from sqlalchemy import func, text, literal
 from sqlalchemy.orm import Session
 
 from app.models.codigo_urbanistico import CodigoUrbanistico
 from app.models.epok_ficha import EpokFicha
 from app.models.habilitacion import Habilitacion
 from app.models.rubro_requisito import RubroRequisito
+from app.models.dim_requisito import DimRequisito
+
 from app.schemas.consulta import (
     CoberturaCampo,
     CoberturaDatos,
@@ -385,16 +387,44 @@ def obtener_cobertura_datos(db: Session) -> CoberturaDatos:
     return CoberturaDatos(total_registros=total, campos=campos)
 
 
+
 def obtener_requisitos(db: Session, actividad: str | None) -> list[RequisitoItem]:
     """Fuente 3: checklist curado de requisitos (General + rubro específico)."""
     if not actividad:
         return []
+
+    actividad_norm = actividad.strip().lower()
+
+    codigo_rubro = db.execute(
+        text("""
+            SELECT codigo_rubro
+            FROM habilitaciones
+            WHERE LOWER(TRIM(descripcion_rubro)) = :actividad
+            LIMIT 1
+        """),
+        {"actividad": actividad_norm},
+    ).scalar()
+
     rows = (
-        db.query(RubroRequisito)
-        .filter(RubroRequisito.rubro.in_(["General", actividad]))
-        .order_by(RubroRequisito.etapa, RubroRequisito.orden)
+        db.query(
+            RubroRequisito.etapa,
+            literal(1).label("orden"),#solo para no impactar en frontend, orden no está en las tablas y se utiliza
+            RubroRequisito.titulo.label("tramite"),
+            RubroRequisito.obligatoriedad.label("obligatorio"),
+            RubroRequisito.nota_condicion.label("aplica_cuando"),
+            DimRequisito.documentacion_necesaria.label("documentacion_requerida"),
+            RubroRequisito.organismo_emisor.label("organismo"),
+            RubroRequisito.url_oficial.label("link_oficial"),
+        )
+        .join(
+            DimRequisito,
+            DimRequisito.requisito_id == RubroRequisito.requisito_id,
+        )
+        .filter(RubroRequisito.codigo_rubro == codigo_rubro)
+        .distinct()
+        .order_by(RubroRequisito.etapa)
         .all()
-    )
+        )
     return [
         RequisitoItem(
             etapa=r.etapa,
@@ -408,6 +438,9 @@ def obtener_requisitos(db: Session, actividad: str | None) -> list[RequisitoItem
         )
         for r in rows
     ]
+
+
+
 
 
 def obtener_competencia_cercana(
