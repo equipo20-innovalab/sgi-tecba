@@ -2,8 +2,8 @@
  * @file ConsultaJourney.jsx
  * @description Componente contenedor principal para el flujo de consulta interactiva (SGI TECBA).
  * Reestructurado con un layout vertical óptimo: el mapa geográfico urbano se ubica en la
- * parte superior a ancho completo, y los paneles de información detallada, resultados y 
- * botones de acción se despliegan de manera ordenada en la parte inferior.
+ * parte superior a ancho completo, con el acceso directo a trámites apenas debajo del
+ * mapa y los paneles de información detallada y resultados desplegados más abajo.
  * @author Equipo Frontend - SGI TECBA
  */
 
@@ -104,20 +104,24 @@ export function ConsultaJourney({
                             <div className="w-full h-[450px]">
                                 <MapView location={data?.ubicacion} />
                             </div>
+
+                            {/* Acceso directo a trámites justo debajo del mapa */}
+                            {data && (
+                                <div className="mt-3 flex justify-end">
+                                    <button
+                                        type="button"
+                                        onClick={() => setVista(VISTAS.TRAMITES)}
+                                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-gcba-primary px-6 py-2.5 text-sm font-semibold text-white shadow-md transition-colors hover:bg-blue-900"
+                                    >
+                                        Ver trámites <span aria-hidden="true">→</span>
+                                    </button>
+                                </div>
+                            )}
                         </div>
 
-                        {/* 2. Paneles de Información y Botón Directo a Trámites (Abajo) */}
-                        <div className="flex flex-col gap-4 w-full">
+                        {/* 2. Panel de Información (Abajo) */}
+                        <div className="w-full">
                             <ResultPanel data={data} />
-                            {data && (
-                                <button
-                                    type="button"
-                                    onClick={() => setVista(VISTAS.TRAMITES)}
-                                    className="w-full rounded-xl bg-gcba-primary px-4 py-3 text-sm font-medium text-white shadow-sm transition-colors hover:bg-blue-900 shadow-md"
-                                >
-                                    Ver trámites
-                                </button>
-                            )}
                         </div>
                     </div>
 
