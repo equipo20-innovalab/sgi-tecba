@@ -107,11 +107,11 @@ export function ConsultaJourney({
 
                             {/* Acceso directo a trámites justo debajo del mapa */}
                             {data && (
-                                <div className="mt-3 flex justify-end">
+                                <div className="mt-3 flex justify-center">
                                     <button
                                         type="button"
                                         onClick={() => setVista(VISTAS.TRAMITES)}
-                                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-gcba-primary px-6 py-2.5 text-sm font-semibold text-white shadow-md transition-colors hover:bg-blue-900"
+                                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-gcba-primary px-10 py-3 text-base font-semibold text-white shadow-md transition-colors hover:bg-blue-900"
                                     >
                                         Ver trámites <span aria-hidden="true">→</span>
                                     </button>

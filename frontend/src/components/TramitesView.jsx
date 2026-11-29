@@ -13,10 +13,12 @@ export default function TramitesView({
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, []);
 
-  const [rubro, setRubro] = useState(rubroInicial || 'Cafetería');
+  const rubro = rubroInicial || 'Cafetería';
   const direccion = direccionBusqueda || ubicacion?.direccion_normalizada || ubicacion?.direccion_original || 'Calle Corrientes 2500';
 
   const requisitosBackend = data?.requisitos || [];
+  const [pasosCompletados, setPasosCompletados] = useState([]);
+
   const pasosDefecto = [
     { tramite: 'Comprobar disponibilidad', documentacion_requerida: 'Verificá la zonificación y los códigos urbanísticos permitidos para tu actividad en la parcela.', etapa: 'Etapa inicial' },
     { tramite: 'Tramitar habilitación', documentacion_requerida: 'Iniciá el expediente digital en la plataforma oficial con la documentación respaldatoria.', etapa: 'Etapa de gestión' },
@@ -27,8 +29,6 @@ export default function TramitesView({
 
   const listaPasos = requisitosBackend.length > 0 ? requisitosBackend : pasosDefecto;
   const totalPasos = listaPasos.length;
-
-  const [pasosCompletados, setPasosCompletados] = useState([]);
 
   const togglePaso = (index) => {
     if (pasosCompletados.includes(index)) {
@@ -51,7 +51,7 @@ export default function TramitesView({
 
       <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12">
         
-        {/* COLUMNA IZQUIERDA: 1. Asistente SGI -> 2. Rubro (Sin mapa) */}
+        {/* COLUMNA IZQUIERDA: Asistente SGI (Sin mapa) */}
         <div className="lg:col-span-5 flex flex-col gap-6">
           
           {/* 1. ASISTENTE SGI ARRIBA */}
@@ -67,22 +67,6 @@ export default function TramitesView({
               direccion={direccion}
               totalPasos={totalPasos}
             />
-          </div>
-
-          {/* 2. SECCIÓN DE RUBROS ABAJO */}
-          <div className="bg-white rounded-xl p-4 shadow-sm border border-slate-200">
-            <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Rubro</label>
-            <select
-              value={rubro}
-              onChange={(event) => setRubro(event.target.value)}
-              className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-700 outline-none"
-            >
-              {[rubroInicial, 'Cafetería', 'Gastronomía general', 'Comercio minorista']
-                .filter((opcion, indice, opciones) => opcion && opciones.indexOf(opcion) === indice)
-                .map((opcion) => (
-                  <option key={opcion}>{opcion}</option>
-                ))}
-            </select>
           </div>
 
         </div>

@@ -89,9 +89,6 @@ export default function CoberturaView() {
     const maximoComuna = comunas.reduce((maximo, item) => Math.max(maximo, item.total_habilitaciones), 0);
     const fuentesComuna = cobertura?.campos?.comuna_fuente?.fuentes || {};
     const totalFuentes = Object.values(fuentesComuna).reduce((total, valor) => total + valor, 0);
-    const camposTrazabilidadPendientes = ['smp_fuente', 'fecha_fuente']
-        .map((clave) => campos.find((campo) => campo.clave === clave))
-        .filter(Boolean);
 
     if (cargando) {
         return (
@@ -155,17 +152,6 @@ export default function CoberturaView() {
                     <p className="mt-1 text-xs text-slate-500">Sobre 15 comunas de CABA</p>
                 </div>
             </section>
-
-            {camposTrazabilidadPendientes.length > 0 && (
-                <div className="mb-8 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-                    <p className="font-semibold">Trazabilidad en proceso</p>
-                    <p className="mt-1">
-                        {camposTrazabilidadPendientes.map((campo) => ETIQUETAS_CAMPOS[campo.clave] || campo.clave).join(' y ')}{' '}
-                        todavía no tienen la fuente registrada en el padrón. No significa que falte el dato:
-                        la cobertura se mide sobre el valor, no sobre su origen.
-                    </p>
-                </div>
-            )}
 
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
                 <section className="xl:col-span-8 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
