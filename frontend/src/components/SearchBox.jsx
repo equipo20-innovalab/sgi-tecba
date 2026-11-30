@@ -170,10 +170,10 @@ function opcionesRubros(rubros) {
   );
 }
 
-export const SearchBox = ({ onSearch, isLoading = false }) => {
-  const [rubro, setRubro] = useState('');
-  const [textoRubro, setTextoRubro] = useState('');
-  const [lugar, setLugar] = useState('');
+export const SearchBox = ({ onSearch, isLoading = false, rubroInicial = '', lugarInicial = '' }) => {
+  const [rubro, setRubro] = useState(rubroInicial);
+  const [textoRubro, setTextoRubro] = useState(rubroInicial ? etiquetaRubro(rubroInicial) : '');
+  const [lugar, setLugar] = useState(lugarInicial);
   const [rubros, setRubros] = useState([]);
   const [cargandoRubros, setCargandoRubros] = useState(true);
   const [mostrarSugerencias, setMostrarSugerencias] = useState(false);
@@ -648,9 +648,13 @@ export const SearchBox = ({ onSearch, isLoading = false }) => {
                   setTextoRubro(event.target.value);
                   setMensajeRubro('');
                   setIndiceSugerencia(-1);
-                  setMostrarSugerencias(true);
+                  // Solo abre la lista si el usuario ya escribió algo
+                  setMostrarSugerencias(event.target.value.length > 0);
                 }}
-                onFocus={() => setMostrarSugerencias(true)}
+                onFocus={() => {
+                  // Solo abre la lista al enfocar si ya hay texto escrito
+                  if (textoRubro.length > 0) setMostrarSugerencias(true);
+                }}
                 onKeyDown={handleTeclasRubro}
                 disabled={cargandoRubros || isLoading}
                 placeholder={
@@ -756,6 +760,16 @@ export const SearchBox = ({ onSearch, isLoading = false }) => {
                 placeholder='Ej: Lavalle 1345, CABA'
                 className='w-full bg-transparent py-2.5 text-base font-medium text-slate-800 placeholder-slate-400 placeholder:font-normal outline-none'
               />
+              {lugar && (
+                <button
+                  type='button'
+                  onClick={() => setLugar('')}
+                  aria-label='Borrar dirección'
+                  className='ml-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition-colors'
+                >
+                  ✕
+                </button>
+              )}
             </div>
           </div>
 

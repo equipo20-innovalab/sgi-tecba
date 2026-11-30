@@ -77,7 +77,7 @@ export default function AsistenteSGI({
     return (
         <section
             aria-label="Asistente SGI"
-            className="mx-auto flex h-[85vh] min-h-[850px] max-h-none w-full max-w-full flex-none flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-xl"
+            className="mx-auto flex h-[400px] lg:h-[85vh] min-h-[380px] lg:min-h-[600px] max-h-none w-full max-w-full flex-none flex-col overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-xl"
         >
             <style>{`
                 .sgi-chat-scroll {

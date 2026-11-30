@@ -49,13 +49,13 @@ export default function TramitesView({
         ← Volver
       </button>
 
-      <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12">
+      <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12 max-w-full overflow-hidden">
         
-        {/* COLUMNA IZQUIERDA: Asistente SGI (Sin mapa) */}
-        <div className="lg:col-span-5 flex flex-col gap-6">
+        {/* COLUMNA IZQUIERDA: 1. Asistente SGI -> 2. Rubro (En mobile pasa abajo: order-2) */}
+        <div className="lg:col-span-5 order-2 lg:order-1 flex flex-col gap-6 min-w-0 max-w-full">
           
           {/* 1. ASISTENTE SGI ARRIBA */}
-          <div className="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div className="bg-white rounded-xl p-4 sm:p-5 shadow-sm border border-slate-200">
             <h3 className="font-bold text-slate-800 text-base mb-1">Asistente SGI</h3>
             <p className="text-sm text-slate-600 mb-4">
               Consultaste en <strong className="text-slate-800">{direccion}</strong>.<br/>
@@ -71,13 +71,13 @@ export default function TramitesView({
 
         </div>
 
-        {/* COLUMNA DERECHA: Circuito con Banderita Gigante a la Derecha */}
-        <div className="lg:col-span-7 bg-white rounded-xl p-8 shadow-sm border border-slate-200">
-          <h2 className="text-2xl font-bold text-slate-800 mb-1">Tu camino para abrir el local</h2>
+        {/* COLUMNA DERECHA: Circuito y Trámites (En mobile pasa arriba: order-1) */}
+        <div className="lg:col-span-7 order-1 lg:order-2 bg-white rounded-xl p-4 sm:p-8 shadow-sm border border-slate-200 min-w-0 max-w-full overflow-hidden">
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-800 mb-1">Tu camino para abrir el local</h2>
           <p className="text-sm text-slate-500 mb-6">¡Vamos a poner tu proyecto en marcha!</p>
 
           {/* CIRCUITO CONTINUO CON BANDERITA GIGANTE */}
-          <div className="bg-slate-700 text-white border border-slate-800 rounded-2xl p-6 mb-8 shadow-lg">
+          <div className="bg-slate-700 text-white border border-slate-800 rounded-2xl p-4 sm:p-6 mb-8 shadow-lg max-w-full overflow-hidden">
             <div className="flex justify-between items-center mb-4">
               <div>
                 <span className="text-[11px] font-semibold uppercase tracking-widest text-yellow-400">Habilitación Inteligente</span>
@@ -89,10 +89,10 @@ export default function TramitesView({
             </div>
 
             {/* Contenedor SVG dinámico */}
-            <div className="w-full overflow-x-auto py-3">
+            <div className="w-full max-w-full overflow-x-auto py-3">
               <svg 
                 viewBox={`0 0 ${Math.max(500, totalPasos * 90 + 50)} 145`} 
-                className="w-full h-auto min-w-[450px] drop-shadow-md"
+                className="w-full h-auto drop-shadow-md"
               >
                 {/* Bloque decorativo inicial */}
                 <rect x="25" y="15" width="14" height="35" rx="7" fill="#cbd5e1" opacity="0.4" />
