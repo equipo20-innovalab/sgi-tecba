@@ -41,7 +41,7 @@ def chat(req: ChatRequest, db: Session = Depends(get_db)) -> ChatResponse:
         logger.error("GROQ_API_KEY no configurada")
         raise HTTPException(
             status_code=503,
-            detail="El asistente no está disponible porque falta configurar la API key de Groq.",
+            detail="El asistente no está disponible.",
         )
 
     try:

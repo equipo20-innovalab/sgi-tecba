@@ -82,9 +82,8 @@ export function ConsultaJourney({
                     {/* Alerta de Error de Conexión */}
                     {error && (
                         <div className="max-w-4xl mx-auto mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
-                            <p className="font-semibold">No se pudo consultar el backend.</p>
+                            <p className="font-semibold">Error de Conexión.</p>
                             <p className="mt-1">{error}</p>
-                            <p className="mt-1">Verificá que la API esté activa y que la base de datos tenga los datos cargados.</p>
                         </div>
                     )}
 

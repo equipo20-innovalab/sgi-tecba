@@ -7,7 +7,7 @@ async function requestJson(path, options = {}) {
     try {
         payload = await response.json();
     } catch {
-        throw new Error('El backend devolvió una respuesta que no es JSON.');
+        throw new Error('No se pudo completar la acción. Intentá nuevamente.');
     }
 
     if (!response.ok) {

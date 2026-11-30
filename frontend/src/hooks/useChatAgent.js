@@ -77,7 +77,7 @@ export default function useChatAgent(context) {
             try {
                 payload = await response.json();
             } catch {
-                throw new Error('El backend devolvió una respuesta que no es JSON.');
+                throw new Error('No se pudo completar la acción.');
             }
 
             if (!response.ok) {
@@ -99,7 +99,7 @@ export default function useChatAgent(context) {
             }
 
             if (typeof payload?.reply !== 'string' || !payload.reply.trim()) {
-                throw new Error('El backend no devolvió una respuesta válida del asistente.');
+                throw new Error('No se pudo completar la acción.');
             }
 
             const completedMessages = [
