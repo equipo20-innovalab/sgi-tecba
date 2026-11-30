@@ -108,6 +108,14 @@ export default function App() {
 
     };
 
+    const handleReset = () => {
+        setSearchResult(null);
+        setSearchQuery('');
+        setRubroBusqueda('');
+        setError('');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
 
     return (
 
@@ -148,6 +156,8 @@ export default function App() {
                         isLoading={isLoading}
 
                         onSearch={handleSearch}
+
+                        onReset={handleReset}
 
                     />
 

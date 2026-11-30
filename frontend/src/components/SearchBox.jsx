@@ -6,7 +6,7 @@
  * @author Equipo Frontend - SGI TECBA
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { obtenerRubros, transcribirVoz } from '../services/api';
 import { parsearDictado, vozDisponible } from '../services/voz';
 
@@ -16,19 +16,49 @@ const RUBROS_RESPALDO = ['Cafetería', 'Pizzería'];
 /** Duración máxima de la grabación de respaldo. */
 const MAX_GRABACION_MS = 15000;
 
-export const SearchBox = ({ onSearch, isLoading = false }) => {
-    const [rubro, setRubro] = useState('');
-    const [lugar, setLugar] = useState('');
+/** Normaliza un texto para búsqueda insensible a mayúsculas y acentos. */
+const normalizarTexto = (str) =>
+    (str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+
+export const SearchBox = ({
+    onSearch,
+    isLoading = false,
+    rubroInicial = '',
+    lugarInicial = '',
+}) => {
+    const [rubro, setRubro] = useState(rubroInicial);
+    const [busquedaRubro, setBusquedaRubro] = useState(rubroInicial);
+    const [dropdownAbierto, setDropdownAbierto] = useState(false);
+    const [indiceResaltado, setIndiceResaltado] = useState(-1);
+    const [lugar, setLugar] = useState(lugarInicial);
     const [rubros, setRubros] = useState([]);
     const [cargandoRubros, setCargandoRubros] = useState(true);
     const [estadoVoz, setEstadoVoz] = useState('inactivo');
     const [mensajeVoz, setMensajeVoz] = useState('');
 
+    const comboboxRef = useRef(null);
+    const inputRubroRef = useRef(null);
     const recognitionRef = useRef(null);
     const recorderRef = useRef(null);
     const streamRef = useRef(null);
     const temporizadorRef = useRef(null);
     const activoRef = useRef(false);
+
+    useEffect(() => {
+        if (rubroInicial) {
+            setRubro(rubroInicial);
+            setBusquedaRubro(rubroInicial);
+        }
+    }, [rubroInicial]);
+
+    useEffect(() => {
+        if (lugarInicial) {
+            setLugar(lugarInicial);
+        }
+    }, [lugarInicial]);
 
     useEffect(() => {
         const control = new AbortController();
@@ -38,12 +68,10 @@ export const SearchBox = ({ onSearch, isLoading = false }) => {
                 if (control.signal.aborted) return;
                 const disponibles = Array.isArray(lista) && lista.length ? lista : RUBROS_RESPALDO;
                 setRubros(disponibles);
-                setRubro((actual) => actual || disponibles[0]);
             })
             .catch(() => {
                 if (control.signal.aborted) return;
                 setRubros(RUBROS_RESPALDO);
-                setRubro(RUBROS_RESPALDO[0]);
             })
             .finally(() => {
                 if (!control.signal.aborted) setCargandoRubros(false);
@@ -82,7 +110,10 @@ export const SearchBox = ({ onSearch, isLoading = false }) => {
         }
 
         const resultado = parsearDictado(transcripcion, rubros, rubro);
-        if (resultado.rubro) setRubro(resultado.rubro);
+        if (resultado.rubro) {
+            setRubro(resultado.rubro);
+            setBusquedaRubro(resultado.rubro);
+        }
         if (resultado.lugar) setLugar(resultado.lugar);
 
         const fuente = origen === 'local' ? 'transcripción local' : 'navegador';
@@ -243,21 +274,100 @@ export const SearchBox = ({ onSearch, isLoading = false }) => {
         setMensajeVoz('Dictado detenido. Revisá los campos y tocá Buscar cuando quieras.');
     };
 
-    /**
-     * Limpia el texto de la caja de búsqueda y devuelve el foco al input.
-     */
-    const handleClear = () => {
-        setQuery('');
-        inputRef.current?.focus();
+    const rubrosFiltrados = useMemo(() => {
+        const termino = normalizarTexto(busquedaRubro).trim();
+        // Solo buscamos y desplegamos si el usuario escribió al menos 1 letra
+        if (!termino) {
+            return [];
+        }
+        return rubros
+            .filter((item) => normalizarTexto(item).includes(termino))
+            .slice(0, 30);
+    }, [rubros, busquedaRubro]);
+
+    useEffect(() => {
+        const handleClickAfuera = (event) => {
+            if (comboboxRef.current && !comboboxRef.current.contains(event.target)) {
+                setDropdownAbierto(false);
+                setIndiceResaltado(-1);
+                if (rubro) {
+                    setBusquedaRubro(rubro);
+                } else if (!busquedaRubro.trim()) {
+                    setBusquedaRubro('');
+                }
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickAfuera);
+        document.addEventListener('touchstart', handleClickAfuera);
+        return () => {
+            document.removeEventListener('mousedown', handleClickAfuera);
+            document.removeEventListener('touchstart', handleClickAfuera);
+        };
+    }, [rubro, busquedaRubro]);
+
+    const seleccionarRubro = (item) => {
+        setRubro(item);
+        setBusquedaRubro(item);
+        setDropdownAbierto(false);
+        setIndiceResaltado(-1);
     };
 
-    /**
-     * Detecta eventos de teclado en el input (ej. tecla Escape para limpiar).
-     */
-    const handleKeyDown = (e) => {
-        if (e.key === 'Escape') {
-            setQuery('');
-            inputRef.current?.blur(); // Quita el foco opcionalmente al presionar Escape
+    const limpiarRubro = (e) => {
+        e?.stopPropagation?.();
+        setRubro('');
+        setBusquedaRubro('');
+        setDropdownAbierto(false);
+        setIndiceResaltado(-1);
+        inputRubroRef.current?.focus();
+    };
+
+    const handleRubroChange = (e) => {
+        const valor = e.target.value;
+        setBusquedaRubro(valor);
+        const tieneTexto = valor.trim().length > 0;
+        setDropdownAbierto(tieneTexto);
+        setIndiceResaltado(0);
+
+        const coincidencia = rubros.find(
+            (r) => normalizarTexto(r) === normalizarTexto(valor).trim()
+        );
+        if (coincidencia) {
+            setRubro(coincidencia);
+        } else {
+            setRubro('');
+        }
+    };
+
+    const handleRubroKeyDown = (e) => {
+        const tieneTexto = busquedaRubro.trim().length > 0;
+        if (!dropdownAbierto && tieneTexto && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            setDropdownAbierto(true);
+            return;
+        }
+
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setIndiceResaltado((prev) =>
+                prev < rubrosFiltrados.length - 1 ? prev + 1 : 0
+            );
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setIndiceResaltado((prev) =>
+                prev > 0 ? prev - 1 : rubrosFiltrados.length - 1
+            );
+        } else if (e.key === 'Enter') {
+            if (dropdownAbierto && rubrosFiltrados.length > 0) {
+                e.preventDefault();
+                const item = rubrosFiltrados[indiceResaltado >= 0 ? indiceResaltado : 0];
+                if (item) {
+                    seleccionarRubro(item);
+                }
+            }
+        } else if (e.key === 'Escape') {
+            e.preventDefault();
+            setDropdownAbierto(false);
+            setIndiceResaltado(-1);
         }
     };
 
@@ -308,8 +418,8 @@ export const SearchBox = ({ onSearch, isLoading = false }) => {
             <form onSubmit={handleSubmit} className="mx-auto max-w-6xl">
                 {/* Barra unificada */}
                 <div className="flex flex-col rounded-2xl bg-white p-3 shadow-md sm:flex-row sm:items-end sm:gap-6 sm:px-6 sm:py-3">
-                    {/* Rubro */}
-                    <div className="min-w-0 flex-1">
+                    {/* Rubro (Buscador con autocompletado responsivo) */}
+                    <div ref={comboboxRef} className="relative min-w-0 flex-1">
                         <span
                             id="label-buscador-rubro"
                             className="block text-xs font-bold uppercase tracking-wider text-slate-400 outline-none"
@@ -320,28 +430,86 @@ export const SearchBox = ({ onSearch, isLoading = false }) => {
                             <span className="mr-2 text-base text-slate-400" aria-hidden="true">
                                 🏷️
                             </span>
-                            <select
+                            <input
+                                ref={inputRubroRef}
                                 id="buscador-rubro"
                                 aria-labelledby="label-buscador-rubro"
-                                value={rubro}
-                                onChange={(event) => setRubro(event.target.value)}
+                                role="combobox"
+                                aria-expanded={dropdownAbierto && busquedaRubro.trim().length > 0}
+                                aria-controls="lista-rubros-autocomplete"
+                                aria-autocomplete="list"
+                                type="text"
+                                value={busquedaRubro}
+                                onChange={handleRubroChange}
+                                onFocus={() => {
+                                    if (busquedaRubro.trim().length > 0) {
+                                        setDropdownAbierto(true);
+                                    }
+                                }}
+                                onKeyDown={handleRubroKeyDown}
                                 disabled={cargandoRubros || isLoading}
+                                placeholder={cargandoRubros ? 'Cargando…' : 'Buscar rubro (ej: Café)…'}
                                 style={{ border: 'none', boxShadow: 'none', background: 'transparent' }}
-                                className="w-full cursor-pointer appearance-none bg-transparent py-2.5 pr-6 text-base font-semibold text-slate-800 outline-none disabled:cursor-wait disabled:opacity-60"
-                            >
-                                <option value="">
-                                    {cargandoRubros ? 'Cargando rubros…' : 'Seleccionar rubro'}
-                                </option>
-                                {rubros.map((item) => (
-                                    <option key={item} value={item}>
-                                        {item}
-                                    </option>
-                                ))}
-                            </select>
-                            <span className="pointer-events-none absolute right-0 text-xs text-slate-400">
-                                ▾
-                            </span>
+                                className="w-full bg-transparent py-2.5 pr-8 text-base font-semibold text-slate-800 placeholder-slate-400 outline-none disabled:cursor-wait disabled:opacity-60"
+                                autoComplete="off"
+                            />
+                            <div className="absolute right-0 flex items-center gap-1 text-slate-400">
+                                {busquedaRubro && !isLoading && (
+                                    <button
+                                        type="button"
+                                        onClick={limpiarRubro}
+                                        className="p-1 hover:text-slate-600 focus:outline-none text-xs"
+                                        aria-label="Limpiar rubro"
+                                        title="Limpiar rubro"
+                                    >
+                                        ✕
+                                    </button>
+                                )}
+                            </div>
                         </div>
+
+                        {/* Menú desplegable con autocompletado (solo si hay al menos 1 letra escrita) */}
+                        {dropdownAbierto && !cargandoRubros && busquedaRubro.trim().length > 0 && (
+                            <ul
+                                id="lista-rubros-autocomplete"
+                                role="listbox"
+                                className="absolute left-0 top-full z-50 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl sm:min-w-[280px]"
+                            >
+                                {rubrosFiltrados.length > 0 ? (
+                                    rubrosFiltrados.map((item, index) => {
+                                        const seleccionado = item === rubro;
+                                        const resaltado = index === indiceResaltado;
+                                        return (
+                                            <li
+                                                key={item}
+                                                role="option"
+                                                aria-selected={seleccionado}
+                                                onMouseDown={(e) => {
+                                                    e.preventDefault();
+                                                    seleccionarRubro(item);
+                                                }}
+                                                className={`cursor-pointer px-4 py-2.5 text-sm sm:text-base font-medium transition-colors ${
+                                                    resaltado || seleccionado
+                                                        ? 'bg-blue-50 text-gcba-primary font-semibold'
+                                                        : 'text-slate-700 hover:bg-slate-100'
+                                                }`}
+                                            >
+                                                <div className="flex items-center justify-between">
+                                                    <span>{item}</span>
+                                                    {seleccionado && (
+                                                        <span className="text-xs font-bold text-gcba-primary">✓</span>
+                                                    )}
+                                                </div>
+                                            </li>
+                                        );
+                                    })
+                                ) : (
+                                    <li className="px-4 py-3 text-center text-sm text-slate-500">
+                                        No se encontraron rubros para “{busquedaRubro}”
+                                    </li>
+                                )}
+                            </ul>
+                        )}
                     </div>
 
                     {/* Lugar */}
@@ -352,7 +520,7 @@ export const SearchBox = ({ onSearch, isLoading = false }) => {
                         >
                             Lugar
                         </span>
-                        <div className="mt-1.5 flex items-center">
+                        <div className="relative mt-1.5 flex items-center">
                             <span className="mr-2 text-base text-slate-400" aria-hidden="true">
                                 📍
                             </span>
@@ -364,8 +532,19 @@ export const SearchBox = ({ onSearch, isLoading = false }) => {
                                 onChange={(event) => setLugar(event.target.value)}
                                 placeholder="Ej: Lavalle 1345, CABA"
                                 style={{ border: 'none', boxShadow: 'none', background: 'transparent' }}
-                                className="w-full bg-transparent py-2.5 text-base font-medium text-slate-800 placeholder-slate-400 outline-none"
+                                className="w-full bg-transparent py-2.5 pr-8 text-base font-medium text-slate-800 placeholder-slate-400 outline-none"
                             />
+                            {lugar && !isLoading && (
+                                <button
+                                    type="button"
+                                    onClick={() => setLugar('')}
+                                    className="absolute right-0 p-1 text-slate-400 hover:text-slate-600 focus:outline-none text-xs"
+                                    aria-label="Limpiar lugar"
+                                    title="Limpiar lugar"
+                                >
+                                    ✕
+                                </button>
+                            )}
                         </div>
                     </div>
 
