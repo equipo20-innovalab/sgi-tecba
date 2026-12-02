@@ -40,14 +40,3 @@ El flujo se ejecuta en tres etapas atómicas con validación de calidad (`src/da
 3. **Load:** Exportación y carga `UPSERT` en PostgreSQL (`src/export_postgres.py`) hacia las tablas y vistas productivas (`habilitaciones`, `codigo_urbanistico`, `urbanismo_smp`, `dim_requisitos`, `fact_reglas_habilitacion`, `requisitos_por_smp` e `indice_oportunidad_actual`).
 
 Inicio Rápido y Entorno de Demo
-
-**Ejecución completa del pipeline:**
-```bash
-cd data_analytics/innovalab
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-
-# Validar sin base de datos o cargar directo en PostgreSQL:
-python -m src.run_pipeline --build-only
-export DATABASE_URL="postgresql://usuario:clave@host:5432/innovalab"
-python -m src.run_pipeline
