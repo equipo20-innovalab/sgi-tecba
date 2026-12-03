@@ -1,6 +1,7 @@
 from pathlib import Path
 from typing import List
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
@@ -9,7 +10,7 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api/v1"
     ENVIRONMENT: str = "development"
     
-    # Base de datos (viene del .env)
+    # Base de datos (viene del .env o de Railway)
     DATABASE_URL: str
     
     # CORS
@@ -21,6 +22,19 @@ class Settings(BaseSettings):
 
     # Directorio de datos locales usado por las rutas del mapa.
     INNOVALAB_DATA_DIR: Path | None = None
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def fix_database_url(cls, v: str) -> str:
+        # 1. Limpiamos espacios, saltos de línea o comillas que se cuelan al copiar/pegar
+        v = v.strip().strip('"').strip("'")
+        
+        # 2. Corregimos el esquema para SQLAlchemy + psycopg v3
+        if v.startswith("postgres://"):
+            return v.replace("postgres://", "postgresql+psycopg://", 1)
+        if v.startswith("postgresql://") and "+psycopg" not in v:
+            return v.replace("postgresql://", "postgresql+psycopg://", 1)
+        return v
     
     @property
     def cors_origins_list(self) -> List[str]:
