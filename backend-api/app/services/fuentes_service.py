@@ -11,7 +11,7 @@ import re
 import unicodedata
 
 import httpx
-from sqlalchemy import func, text, literal
+from sqlalchemy import func, text, literal, literal_column
 from sqlalchemy.orm import Session
 
 from app.models.codigo_urbanistico import CodigoUrbanistico
@@ -540,13 +540,17 @@ def _habilitacion_parcela(row: Habilitacion) -> HabilitacionParcela:
         origen=row.origen,
     )
 
-
 def obtener_codigo_urbanistico(db: Session, smp: str | None) -> dict | None:
     if not smp:
         return None
-    row = db.query(CodigoUrbanistico).filter(CodigoUrbanistico.smp == smp).first()
-    return row.datos if row else None
-
+    row = (
+        db.query(
+            func.to_jsonb(literal_column("codigo_urbanistico")) - "datos" - "cargado_en"
+        )
+        .filter(CodigoUrbanistico.smp == smp)
+        .scalar()
+    )
+    return row
 
 def obtener_habilitaciones_por_smp(
     db: Session, smp: str | None

@@ -22,7 +22,7 @@ def health_check(db: Session = Depends(get_db)):
             "status": "ok",
             "database": "connected",
             "tablas": {
-                "rubros_requisitos": total_rubros,
+                "requisitos_por_smp": total_rubros,
                 "habilitaciones": total_hab,
                 "epok_fichas": total_epok,
                 "codigo_urbanistico": total_codigo,
