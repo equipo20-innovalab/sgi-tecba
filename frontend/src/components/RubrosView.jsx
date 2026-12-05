@@ -8,11 +8,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { obtenerRubros, obtenerRequisitos, obtenerRubrosPorComuna } from '../services/api';
 
 const ETAPAS = {
-    previo: { titulo: 'Pasos previos', icono: '📋', color: 'bg-sky-50 border-sky-200 text-sky-900' },
+    previa: { titulo: 'Pasos previos', icono: '📋', color: 'bg-sky-50 border-sky-200 text-sky-900' },
     habilitacion: { titulo: 'Habilitación', icono: '🏛️', color: 'bg-amber-50 border-amber-200 text-amber-900' },
     rubro: { titulo: 'Específico del rubro', icono: '🏷️', color: 'bg-violet-50 border-violet-200 text-violet-900' },
-    operativo: { titulo: 'En operación', icono: '⚙️', color: 'bg-emerald-50 border-emerald-200 text-emerald-900' },
-    tributario: { titulo: 'Tributario', icono: '🧾', color: 'bg-rose-50 border-rose-200 text-rose-900' },
+    tributaria: { titulo: 'Tributario', icono: '🧾', color: 'bg-rose-50 border-rose-200 text-rose-900' },
+    operativa: { titulo: 'En operación', icono: '⚙️', color: 'bg-emerald-50 border-emerald-200 text-emerald-900' },
 };
 
 const formateador = new Intl.NumberFormat('es-AR');

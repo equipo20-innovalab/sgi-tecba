@@ -57,10 +57,10 @@ def get_requisitos(rubro: str, db: Session = Depends(get_db)):
 
     orden_etapas = case(
         (RubroRequisito.etapa == "previa", 1),
-        (RubroRequisito.etapa == "operativa", 2),
-        (RubroRequisito.etapa == "tributaria", 3),
-        (RubroRequisito.etapa == "rubro", 4),
-        (RubroRequisito.etapa == "habilitacion", 5),
+        (RubroRequisito.etapa == "habilitacion", 2),
+        (RubroRequisito.etapa == "rubro", 3),
+        (RubroRequisito.etapa == "tributaria", 4),
+        (RubroRequisito.etapa == "operativa", 5),
         else_=6,
     )
 

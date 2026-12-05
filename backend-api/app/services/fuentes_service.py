@@ -660,7 +660,7 @@ def construir_camino_feliz(requisitos: list[RequisitoItem]) -> list[str]:
     """Ordena los requisitos por etapa para armar el camino del usuario."""
     if not requisitos:
         return []
-    orden_etapas = ["previo", "habilitacion", "rubro", "tributario", "operativo"]
+    orden_etapas = ["previa", "habilitacion", "rubro", "tributaria", "operativa"]
     ordenados = sorted(
         requisitos,
         key=lambda r: (
