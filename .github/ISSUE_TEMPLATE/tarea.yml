@@ -1,0 +1,57 @@
+name: "📋 Nueva Tarea / Feature"
+description: "Crear una tarea o mejora para cualquier área del equipo"
+title: "[Área] "
+labels: ["feature"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área responsable
+      description: Recordá seleccionar también el label correspondiente (ej. area:frontend) en la barra derecha.
+      options:
+        - Frontend
+        - Backend
+        - UX/UI (Diseño)
+        - Data Analytics
+        - QA / Testing
+        - DevOps / Repo
+        - Documentación
+    validations:
+      required: true
+
+  - type: dropdown
+    id: prioridad
+    attributes:
+      label: Prioridad
+      options:
+        - Urgente (bloquea Demo Day)
+        - Alta
+        - Media
+        - Baja
+    validations:
+      required: true
+
+  - type: textarea
+    id: descripcion
+    attributes:
+      label: ¿Qué hay que hacer?
+      placeholder: Explicá brevemente el objetivo de la tarea y cualquier contexto útil.
+    validations:
+      required: true
+
+  - type: textarea
+    id: dod
+    attributes:
+      label: Criterios de aceptación (Definition of Done)
+      description: ¿Cómo sabemos que la tarea está terminada?
+      value: |
+        - [ ] Criterio 1
+        - [ ] Criterio 2
+    validations:
+      required: true
+
+  - type: input
+    id: dependencias
+    attributes:
+      label: Dependencias (opcional)
+      placeholder: "Ej: Depende de #45 / Esperando diseño"
