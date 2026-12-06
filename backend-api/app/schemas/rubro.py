@@ -10,6 +10,9 @@ class RequisitoListItem(BaseModel):
     documentacion_requerida: str
     organismo: Optional[str]
     link_oficial: Optional[str]
+    pasos_a_seguir: Optional[str] = None
+    tipo_accion: Optional[str] = None
+    fuente_normativa: Optional[str] = None
 
 class RequisitoResponse(BaseModel):
     id: str = Field(validation_alias="requisito_id")

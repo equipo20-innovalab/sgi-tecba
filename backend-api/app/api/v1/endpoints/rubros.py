@@ -74,6 +74,9 @@ def get_requisitos(rubro: str, db: Session = Depends(get_db)):
             DimRequisito.documentacion_necesaria.label("documentacion_requerida"),
             RubroRequisito.organismo_emisor.label("organismo"),
             RubroRequisito.url_oficial.label("link_oficial"),
+            DimRequisito.pasos_a_seguir.label("pasos_a_seguir"),
+            RubroRequisito.tipo_accion.label("tipo_accion"),
+            RubroRequisito.fuente_normativa.label("fuente_normativa"),
         )
         .join(
             DimRequisito,
@@ -98,6 +101,9 @@ def get_requisitos(rubro: str, db: Session = Depends(get_db)):
             documentacion_requerida=r.documentacion_requerida,
             organismo=r.organismo,
             link_oficial=r.link_oficial,
+            pasos_a_seguir=r.pasos_a_seguir,
+            tipo_accion=r.tipo_accion,
+            fuente_normativa=r.fuente_normativa,
         )
         for idx, r in enumerate(requisitos, start=1)
     ]
