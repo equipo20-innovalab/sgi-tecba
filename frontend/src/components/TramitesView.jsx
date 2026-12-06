@@ -1,6 +1,23 @@
 import { useState, useEffect } from 'react';
 import AsistenteSGI from './AsistenteSGI';
 
+function parsearPasos(texto) {
+  if (!texto) return [];
+  const partes = texto
+    .trim()
+    .split(/(?=\b\d+\.\s)/)
+    .map((parte) => parte.trim())
+    .filter(Boolean);
+  return partes.length > 0 ? partes : [texto.trim()];
+}
+
+function etiquetaGestionPrivada(organismo) {
+  const limpio = organismo?.trim();
+  if (!limpio) return 'Gestión privada / presencial';
+  if (/privad/i.test(limpio)) return `Trámite presencial · ${limpio}`;
+  return `Gestión privada / presencial · ${limpio}`;
+}
+
 export default function TramitesView({
   direccionBusqueda,
   rubroInicial,
@@ -18,6 +35,7 @@ export default function TramitesView({
 
   const requisitosBackend = data?.requisitos || [];
   const [pasosCompletados, setPasosCompletados] = useState([]);
+  const [pasosExpandidos, setPasosExpandidos] = useState([]);
 
   const pasosDefecto = [
     { tramite: 'Comprobar disponibilidad', documentacion_requerida: 'Verificá la zonificación y los códigos urbanísticos permitidos para tu actividad en la parcela.', etapa: 'Etapa inicial' },
@@ -36,6 +54,12 @@ export default function TramitesView({
     } else {
       setPasosCompletados([...pasosCompletados, index]);
     }
+  };
+
+  const toggleDetallePaso = (index) => {
+    setPasosExpandidos((prev) =>
+      prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index]
+    );
   };
 
   const porcentajeProgreso = totalPasos > 0 ? (pasosCompletados.length / totalPasos) * 100 : 0;
@@ -201,6 +225,12 @@ export default function TramitesView({
           <div className="space-y-6">
             {listaPasos.map((req, index) => {
               const estaCompletado = pasosCompletados.includes(index);
+              const tieneLinkOficial = Boolean(req.link_oficial?.trim());
+              const tienePasos = Boolean(req.pasos_a_seguir?.trim());
+              const estaExpandido = pasosExpandidos.includes(index);
+              const esGestionPrivada =
+                !tieneLinkOficial &&
+                (req.tipo_accion === 'checklist' || Boolean(req.organismo) || requisitosBackend.length > 0);
 
               return (
                 <div 
@@ -230,8 +260,9 @@ export default function TramitesView({
                     </p>
                   )}
 
-                  <div className="pl-10 flex flex-wrap gap-2 pt-2">
+                  <div className="pl-10 flex flex-wrap items-center gap-2 pt-2">
                     <button
+                      type="button"
                       onClick={() => togglePaso(index)}
                       className={`px-4 py-1.5 rounded-lg text-xs font-medium transition-colors border ${
                         estaCompletado
@@ -242,7 +273,7 @@ export default function TramitesView({
                       {estaCompletado ? 'Completado ✓' : 'Marcar como hecho'}
                     </button>
 
-                    {req.link_oficial ? (
+                    {tieneLinkOficial ? (
                       <a 
                         href={req.link_oficial} 
                         target="_blank" 
@@ -252,11 +283,44 @@ export default function TramitesView({
                         Información oficial ↗
                       </a>
                     ) : (
-                      <button className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded-lg text-xs font-medium transition-colors">
-                        Iniciar gestión
-                      </button>
+                      <>
+                        {esGestionPrivada && (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                            {etiquetaGestionPrivada(req.organismo)}
+                          </span>
+                        )}
+                        {tienePasos && (
+                          <button
+                            type="button"
+                            onClick={() => toggleDetallePaso(index)}
+                            aria-expanded={estaExpandido}
+                            className="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors inline-flex items-center gap-1"
+                          >
+                            {estaExpandido ? 'Ocultar pasos ▴' : 'Ver cómo gestionarlo ▾'}
+                          </button>
+                        )}
+                      </>
                     )}
                   </div>
+
+                  {!tieneLinkOficial && tienePasos && estaExpandido && (
+                    <div className="ml-10 mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700 space-y-2">
+                      <p className="font-semibold text-slate-800">Cómo gestionar este requisito:</p>
+                      <ul className="space-y-1">
+                        {parsearPasos(req.pasos_a_seguir).map((paso, idxPaso) => (
+                          <li key={idxPaso} className="leading-relaxed">
+                            {paso}
+                          </li>
+                        ))}
+                      </ul>
+                      {req.fuente_normativa && (
+                        <p className="pt-1.5 border-t border-slate-200 text-[11px] text-slate-500">
+                          Referencia normativa:{' '}
+                          <span className="font-medium text-slate-600">{req.fuente_normativa}</span>
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}

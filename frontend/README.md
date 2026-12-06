@@ -132,6 +132,10 @@ reemplaza la respuesta por resultados simulados.
 
 3. Validación de Coordenadas y Prevención del "Bug del Agua" (MapView.jsx)Se solucionó un error crítico donde, al recibir coordenadas nulas o vacías, la conversión en JavaScript evaluaba a 0, desplazando la cámara del mapa hacia las coordenadas [0, 0] (Null Island / Río de la Plata).Se incorporó una validación estricta de Bounding Box en el visor geográfico para garantizar que el mapa se posicione y renderice únicamente dentro de los límites terrestres de CABA.
 
+4. **Manejo de Trámites Privados / Presenciales sin Link Oficial (`TramitesView.jsx` — Issue #61):**
+   - **Problema anterior:** Requisitos de gestión privada o física (`tipo_accion = "checklist"`, sin `url_oficial` en `dim_requisitos`, como *"Título Habilitante del Local"* y *"Señalización de Seguridad y Matafuegos"*) mostraban un botón azul **"Iniciar gestión"** sin manejador `onClick`, generando una acción muerta.
+   - **Solución implementada:** Se eliminó el botón sin acción cuando `link_oficial` llega vacío y se reemplazó por una etiqueta informativa no clickeable (**"Trámite presencial · Privado / ..."** o **"Gestión privada / presencial"** según `organismo`). Además, cuando la API entrega el campo `pasos_a_seguir`, se habilita el botón desplegable **"Ver cómo gestionarlo ▾"** para mostrar el paso a paso numerado y la referencia normativa (`fuente_normativa`) dentro de la misma tarjeta. Si el backend desplegado aún no envía `pasos_a_seguir`, la tarjeta funciona de forma limpia mostrando únicamente la etiqueta informativa y el botón **"Marcar como hecho"** (validado en entorno local contra el backend desplegado en Railway, con `eslint` y `vite build` sin errores).
+
 🌿 ¿Cómo trabajar en equipo sin romper nada? (Git Flow Básico)Para evitar sobrescribir el trabajo de tus compañeros, sigue esta rutina cada vez que vayas a programar:
 
 Para evitar sobrescribir el trabajo de tus compañeros, sigue esta rutina cada vez que vayas a programar:
